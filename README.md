@@ -1,2 +1,0 @@
-# StudyGate
-Stop your procastination.
