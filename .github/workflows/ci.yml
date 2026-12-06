@@ -1,0 +1,52 @@
+name: CI
+
+on:
+  push:
+  pull_request:
+
+permissions:
+  contents: read
+
+jobs:
+  extension:
+    name: Extension
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v5
+      - uses: actions/setup-node@v5
+        with:
+          node-version: 22
+      - name: Syntax-check extension scripts
+        run: for f in background.js content.js gate-styles.js sr.js api.js options.js popup.js; do node --check "$f"; done
+      - name: Validate manifest
+        run: node -e "JSON.parse(require('fs').readFileSync('manifest.json','utf8'))"
+      - name: Unit tests
+        run: node --test tests/
+
+  website:
+    name: Website
+    runs-on: ubuntu-latest
+    defaults:
+      run:
+        working-directory: website
+    steps:
+      - uses: actions/checkout@v5
+      - uses: actions/setup-node@v5
+        with:
+          node-version: 22
+          cache: npm
+          cache-dependency-path: website/package-lock.json
+      - run: npm ci
+      - name: Dependency audit
+        run: npm audit --audit-level=moderate
+      - name: Type-check and build
+        run: npm run build
+      - name: Release audit (production server, file storage)
+        run: |
+          export STUDYGATE_DATA_DIR="$RUNNER_TEMP/studygate-data" TRUST_PROXY=1
+          mkdir -p "$STUDYGATE_DATA_DIR"
+          node node_modules/next/dist/bin/next start -H 127.0.0.1 -p 3000 > "$RUNNER_TEMP/next.log" 2>&1 &
+          for i in $(seq 1 60); do curl -sf http://127.0.0.1:3000/api/health > /dev/null && break; sleep 1; done
+          TEST_BASE_URL=http://127.0.0.1:3000 EXPECT_PRODUCTION_HEADERS=1 npm run test:release || (cat "$RUNNER_TEMP/next.log"; exit 1)
+      - name: Redis storage and concurrency test
+        run: npm run test:redis

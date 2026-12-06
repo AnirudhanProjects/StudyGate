@@ -1,0 +1,26 @@
+/* content.css — Study Gate fonts for the gate overlay.
+
+   Injected into blocked pages alongside content.js. It only declares the
+   bundled font faces (font faces are document-wide, so the overlay's shadow
+   root can use them). The overlay's own styles live in gate-styles.js and are
+   applied inside a closed shadow root, where host-page CSS can't reach them.
+
+   Unique family names avoid collisions with a host page's own faces. On
+   strict-CSP sites that block chrome-extension: font loads, the stacks fall
+   back to a system serif/sans/mono. */
+
+@font-face {
+    font-family: 'SG Fraunces';
+    font-style: normal; font-weight: 400 700; font-display: swap;
+    src: url("fonts/fraunces-normal.woff2") format("woff2");
+}
+@font-face {
+    font-family: 'SG Hanken';
+    font-style: normal; font-weight: 400 700; font-display: swap;
+    src: url("fonts/hanken-grotesk-normal.woff2") format("woff2");
+}
+@font-face {
+    font-family: 'SG Mono';
+    font-style: normal; font-weight: 400 600; font-display: swap;
+    src: url("fonts/jetbrains-mono-normal.woff2") format("woff2");
+}

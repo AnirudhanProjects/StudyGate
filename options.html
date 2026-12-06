@@ -1,0 +1,460 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>Study Gate · Dashboard</title>
+<link rel="stylesheet" href="theme.css">
+<style>
+    body { padding: 0 0 80px; }
+    .wrap { max-width: 1040px; margin: 0 auto; padding: 0 24px; }
+
+    /* ---- top bar ---- */
+    header.top {
+        position: sticky; top: 0; z-index: 20;
+        background: color-mix(in srgb, var(--ink) 82%, transparent);
+        backdrop-filter: blur(10px); border-bottom: 1px solid var(--line);
+    }
+    .top-inner { max-width: 1040px; margin: 0 auto; padding: 16px 24px; display: flex; align-items: center; gap: 14px; }
+    .top .wordmark { font-size: 19px; }
+    .top .tag { color: var(--muted); font-size: 13px; }
+    .top-spacer { flex: 1; }
+
+    /* ---- hero line ---- */
+    .hero-line { padding: 56px 0 6px; }
+    .hero-line h1 {
+        font-family: var(--display); font-optical-sizing: auto; letter-spacing: -0.02em;
+        font-size: 42px; font-weight: 600; line-height: 1.04; max-width: 16ch;
+    }
+    .hero-line p { color: var(--muted); font-size: 16px; margin-top: 18px; max-width: 62ch; line-height: 1.6; }
+    .hero-line b { color: var(--fg); font-weight: 600; }
+
+    /* ---- metric cards (hairline grid) ---- */
+    .metrics {
+        display: grid; grid-template-columns: repeat(4, 1fr); gap: 1px;
+        background: var(--line); border: 1px solid var(--line); border-radius: 14px; overflow: hidden; margin-top: 34px;
+    }
+    .metric { background: var(--surface); padding: 22px; }
+    .metric .v { font-family: var(--display); font-optical-sizing: auto; letter-spacing: -0.02em;
+        font-size: 36px; font-weight: 600; line-height: 1; font-variant-numeric: tabular-nums; }
+    .metric.flag .v { color: var(--accent); }
+    .metric .l { margin-top: 12px; font-family: var(--mono); text-transform: uppercase;
+        font-size: 10px; letter-spacing: 0.2em; color: var(--faint); }
+    .metric .s { margin-top: 6px; font-size: 12px; color: var(--muted); }
+
+    /* ---- sections ---- */
+    .section { border-top: 1px solid var(--line); margin-top: 52px; padding-top: 38px; }
+    .section-title { font-family: var(--display); font-size: 28px; font-weight: 600; letter-spacing: -0.015em; margin-top: 8px; }
+    .section-sub { color: var(--muted); font-size: 14px; margin-top: 8px; }
+
+    /* ---- cards ---- */
+    .card { background: var(--surface); border: 1px solid var(--line); border-radius: 14px; padding: 24px; margin-top: 18px; }
+    .card h3 { font-family: var(--mono); text-transform: uppercase; font-size: 11px; letter-spacing: 0.2em;
+        color: var(--muted); display: flex; align-items: center; gap: 10px; }
+    .card .desc { font-size: 13px; color: var(--faint); margin-top: 9px; margin-bottom: 18px; line-height: 1.55; }
+    .card .desc b { color: var(--accent); font-weight: 500; }
+    .grid2 { display: grid; grid-template-columns: 1.25fr 1fr; gap: 18px; }
+
+    /* ---- charts ---- */
+    .heatmap-wrap { overflow-x: auto; padding-bottom: 4px; }
+    .legend { display: flex; align-items: center; gap: 6px; font-family: var(--mono); font-size: 10px;
+        text-transform: uppercase; letter-spacing: 0.14em; color: var(--faint); margin-top: 14px; justify-content: flex-end; }
+    .legend i { width: 11px; height: 11px; border-radius: 2px; display: inline-block; }
+    .empty-chart { color: var(--faint); font-size: 13px; padding: 30px 0; text-align: center; }
+
+    /* ---- inputs ---- */
+    .fld { display: block; font-family: var(--mono); text-transform: uppercase; font-size: 10px;
+        letter-spacing: 0.18em; color: var(--faint); margin: 16px 0 7px; }
+    .fld .keylink { color: var(--accent); text-decoration: none; }
+    .fld .keylink:hover { text-decoration: underline; text-underline-offset: 3px; }
+    .row { display: flex; gap: 12px; } .row > * { flex: 1; }
+
+    .status-msg { margin-top: 16px; padding: 12px 14px; border-radius: 10px; font-size: 13px; display: none; border: 1px solid transparent; }
+    .status-msg.info { display: block; color: var(--accent);
+        border-color: color-mix(in srgb, var(--accent) 35%, transparent); background: color-mix(in srgb, var(--accent) 9%, transparent); }
+    .status-msg.success { display: block; color: var(--fg); border-color: var(--line); background: var(--raise); }
+    .status-msg.error { display: block; color: var(--bad);
+        border-color: color-mix(in srgb, var(--bad) 40%, transparent); background: color-mix(in srgb, var(--bad) 9%, transparent); }
+
+    /* ---- segmented control ---- */
+    .seg { display: inline-flex; background: var(--raise); border: 1px solid var(--line); border-radius: 999px; padding: 4px; gap: 2px; }
+    .seg button { padding: 8px 16px; border: none; background: transparent; color: var(--muted);
+        font-family: var(--sans); font-size: 13px; font-weight: 500; border-radius: 999px; cursor: pointer; }
+    .seg button.active { background: var(--accent); color: var(--ink); }
+
+    /* ---- lists ---- */
+    ul.list { list-style: none; }
+    ul.list li { display: flex; align-items: center; gap: 14px; padding: 15px 0; border-bottom: 1px solid var(--line); }
+    ul.list li:last-child { border-bottom: none; }
+    .deck-name { font-weight: 500; font-size: 15px; color: var(--fg); }
+    .deck-meta { font-family: var(--mono); font-size: 11px; color: var(--faint); margin-top: 4px; letter-spacing: 0.03em; }
+    .mbar { flex: 1; max-width: 180px; height: 4px; border-radius: 999px; background: var(--line); overflow: hidden; }
+    .mbar i { display: block; height: 100%; border-radius: 999px; background: var(--accent); }
+    .mpct { font-family: var(--mono); font-size: 12px; color: var(--muted); width: 42px; text-align: right; font-variant-numeric: tabular-nums; }
+    .grow { flex: 1; }
+    .remove { background: transparent; border: 1px solid var(--line); color: var(--muted);
+        padding: 7px 13px; border-radius: 999px; font-size: 12px; cursor: pointer; font-family: var(--sans); }
+    .remove:hover { border-color: var(--bad); color: var(--bad); }
+    .remove.sg-share:hover { border-color: var(--accent); color: var(--accent); }
+    .remove.ok, .remove.ok:hover { border-color: var(--accent); color: var(--accent); opacity: 1; }
+    .empty { color: var(--faint); font-size: 13px; padding: 10px 0; }
+    .chip { font-family: var(--mono); font-size: 10px; letter-spacing: 0.15em; text-transform: uppercase; color: var(--accent);
+        border: 1px solid color-mix(in srgb, var(--accent) 35%, transparent); padding: 4px 9px; border-radius: 999px; }
+
+    .actions { display: flex; gap: 12px; flex-wrap: wrap; }
+    .actions .btn { flex: 0 0 auto; }
+
+    /* ---- upload dropzone ---- */
+    .drop {
+        margin-top: 8px; border: 1.5px dashed var(--line); border-radius: 12px;
+        background: var(--raise); padding: 22px; text-align: center; cursor: pointer;
+        transition: border-color 0.15s ease, background 0.15s ease;
+    }
+    .drop:hover { border-color: color-mix(in srgb, var(--accent) 50%, var(--line)); }
+    .drop.drag { border-color: var(--accent); background: color-mix(in srgb, var(--accent) 8%, var(--raise)); }
+    .drop .drop-icon { font-size: 22px; line-height: 1; }
+    .drop .drop-main { margin-top: 8px; font-size: 14px; color: var(--fg); font-weight: 500; }
+    .drop .drop-main u { color: var(--accent); text-decoration: none; }
+    .drop .drop-sub { margin-top: 5px; font-size: 12px; color: var(--faint); }
+
+    .files { list-style: none; margin-top: 12px; display: flex; flex-direction: column; gap: 8px; }
+    .file-chip {
+        display: flex; align-items: center; gap: 12px; padding: 10px 12px;
+        background: var(--surface); border: 1px solid var(--line); border-radius: 10px;
+    }
+    .file-chip .fi { width: 26px; height: 26px; border-radius: 7px; flex: 0 0 auto; display: flex;
+        align-items: center; justify-content: center; font-family: var(--mono); font-size: 9px; font-weight: 600;
+        letter-spacing: 0.05em; background: color-mix(in srgb, var(--accent) 14%, transparent); color: var(--accent); text-transform: uppercase; }
+    .file-chip .fname { flex: 1; min-width: 0; font-size: 13px; color: var(--fg); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+    .file-chip .fsize { font-family: var(--mono); font-size: 11px; color: var(--faint); }
+    .file-chip .fx { background: transparent; border: none; color: var(--muted); cursor: pointer; font-size: 16px; line-height: 1; padding: 2px 4px; border-radius: 6px; }
+    .file-chip .fx:hover { color: var(--bad); }
+    .upload-meta { margin-top: 8px; font-family: var(--mono); font-size: 10px; letter-spacing: 0.14em;
+        text-transform: uppercase; color: var(--faint); display: flex; justify-content: space-between; }
+
+    .or-rule { display: flex; align-items: center; gap: 14px; margin: 20px 0 6px; }
+    .or-rule::before, .or-rule::after { content: ""; flex: 1; height: 1px; background: var(--line); }
+    .or-rule span { font-family: var(--mono); font-size: 10px; letter-spacing: 0.2em; text-transform: uppercase; color: var(--faint); }
+
+    /* ---- community server status ---- */
+    .srv { display: flex; align-items: flex-start; gap: 9px; padding: 11px 13px; border-radius: 10px;
+        border: 1px solid var(--line); background: var(--raise); font-size: 12.5px; color: var(--muted);
+        line-height: 1.55; margin-bottom: 18px; }
+    .srv::before { content: ""; width: 8px; height: 8px; border-radius: 50%; background: var(--faint);
+        flex: 0 0 auto; margin-top: 5px; }
+    .srv.on { color: var(--fg); } .srv.on::before { background: #58c98b; }
+    .srv.off { color: var(--muted); border-color: color-mix(in srgb, var(--bad) 35%, var(--line)); }
+    .srv.off::before { background: var(--bad); }
+    .srv code { font-family: var(--mono); font-size: 11px; color: var(--accent-2);
+        background: color-mix(in srgb, var(--accent) 8%, transparent); padding: 1px 6px; border-radius: 5px; }
+    .srv b { color: var(--fg); font-weight: 500; }
+
+    /* ---- per-card editor (under a deck row) ---- */
+    ul.list li.card-editor { display: block; padding: 4px 0 14px 18px; border-left: 2px solid var(--line); }
+    .card-row { display: flex; align-items: flex-start; gap: 10px; padding: 12px 0; border-bottom: 1px dashed var(--line); }
+    .card-row:last-child { border-bottom: none; }
+    .card-q { font-size: 14px; color: var(--fg); line-height: 1.45; }
+    .card-edit textarea { min-height: 0; margin-bottom: 8px; }
+    .card-edit .actions { margin-top: 4px; }
+
+    /* ---- blocked-site access banner ---- */
+    .access { display: none; align-items: center; gap: 12px; flex-wrap: wrap; padding: 12px 14px; margin: 10px 0 4px;
+        border-radius: 10px; border: 1px solid color-mix(in srgb, var(--accent) 35%, var(--line));
+        background: color-mix(in srgb, var(--accent) 6%, var(--raise)); font-size: 13px; color: var(--fg); }
+    .access span { flex: 1; min-width: 200px; }
+
+    footer { border-top: 1px solid var(--line); margin-top: 60px; padding-top: 28px; }
+
+    @media (max-width: 820px) {
+        .metrics { grid-template-columns: repeat(2, 1fr); }
+        .grid2 { grid-template-columns: 1fr; }
+        .hero-line h1 { font-size: 34px; }
+    }
+</style>
+</head>
+<body>
+<header class="top">
+    <div class="top-inner">
+        <span class="wordmark">
+            <img class="mark" src="icons/logo.svg" alt="" width="100" height="84">
+            <span>Study Gate<span class="dot">.</span></span>
+        </span>
+        <span class="tag">turn distraction into retention</span>
+        <span class="top-spacer"></span>
+        <span class="lbl">Dashboard · v4.0</span>
+    </div>
+</header>
+
+<div class="wrap">
+    <div class="hero-line">
+        <span class="lbl">The dashboard</span>
+        <h1>Your learning, reclaimed from the scroll.</h1>
+        <p>Every time you reached for a blocked site, Study Gate turned that impulse into a
+           spaced-repetition review. Here's what it's added up to — <b id="heroMinutes">0 minutes</b>
+           of focused study you'd otherwise have lost.</p>
+    </div>
+
+    <!-- METRICS -->
+    <div class="metrics">
+        <div class="metric flag">
+            <div class="v" id="mMinutes">0</div>
+            <div class="l">Minutes reclaimed</div>
+            <div class="s" id="mMinutesSub">from blocked-site attempts</div>
+        </div>
+        <div class="metric">
+            <div class="v" id="mMastered">0</div>
+            <div class="l">Cards mastered</div>
+            <div class="s" id="mMasteredSub">of 0 total</div>
+        </div>
+        <div class="metric">
+            <div class="v" id="mStreak">0</div>
+            <div class="l">Day streak</div>
+            <div class="s" id="mStreakSub">keep it alive</div>
+        </div>
+        <div class="metric">
+            <div class="v" id="mAccuracy">0%</div>
+            <div class="l">Recall accuracy</div>
+            <div class="s" id="mAccuracySub">0 reviews</div>
+        </div>
+    </div>
+
+    <!-- HEATMAP -->
+    <div class="card">
+        <h3>Study activity</h3>
+        <div class="desc">Focused minutes per day. Consistency beats cramming.</div>
+        <div class="heatmap-wrap"><div id="heatmap"></div></div>
+        <div class="legend">Less
+            <i style="background:#1c1c20"></i>
+            <i style="background:#34343a"></i>
+            <i style="background:#55555d"></i>
+            <i style="background:#84848c"></i>
+            <i style="background:#c8c8cc"></i> More
+        </div>
+    </div>
+
+    <!-- FORECAST + DECK MASTERY -->
+    <div class="grid2">
+        <div class="card">
+            <h3>Retention forecast</h3>
+            <div class="desc">Cards coming due over the next 7 days — your gate's workload.</div>
+            <div id="forecastChart"></div>
+        </div>
+        <div class="card">
+            <h3>Mastery by deck</h3>
+            <div class="desc">How well each topic is sticking.</div>
+            <div id="deckChart"></div>
+        </div>
+    </div>
+
+    <!-- REVIEWS -->
+    <div class="card">
+        <h3>Reviews · last 14 days</h3>
+        <div class="desc">Correct vs. total answers per day.</div>
+        <div id="reviewsChart"></div>
+    </div>
+
+    <!-- ============ GENERATE ============ -->
+    <div class="section">
+        <span class="lbl">01 — Build your decks</span>
+        <div class="section-title">Turn notes into cards.</div>
+        <div class="section-sub">Paste your notes — Gemini writes the questions the gate will drill you on.</div>
+
+        <div class="card">
+            <h3>Generate cards from notes</h3>
+            <div class="desc">Each batch becomes a deck. Mix multiple subjects for richer review.</div>
+            <label class="fld">Gemini API key · <a class="keylink" href="https://aistudio.google.com/app/apikey" target="_blank" rel="noreferrer">Get one free ↗</a></label>
+            <input type="password" id="apiKey" placeholder="AIza… — stored locally, sent only to Google to generate &amp; grade">
+            <div class="row">
+                <div>
+                    <label class="fld">Deck name</label>
+                    <input type="text" id="deckName" placeholder="e.g. Biology — Cell Division">
+                </div>
+                <div style="max-width:160px; flex:0 0 160px">
+                    <label class="fld">How many</label>
+                    <input type="number" id="genCount" value="20" min="3" max="40">
+                </div>
+            </div>
+            <label class="fld">Upload files — PDFs, slides, images of your notes</label>
+            <div class="drop" id="dropZone" tabindex="0" role="button" aria-label="Upload files">
+                <div class="drop-icon">⤒</div>
+                <div class="drop-main">Drop files here or <u>browse</u></div>
+                <div class="drop-sub">PDF, PNG, JPG, WEBP, TXT, MD · up to 5 files · 12&nbsp;MB total</div>
+                <input type="file" id="fileInput" multiple
+                    accept=".pdf,.png,.jpg,.jpeg,.webp,.heic,.heif,.txt,.md,.markdown,.csv,.rtf,image/*,application/pdf,text/plain" style="display:none">
+            </div>
+            <ul class="files" id="fileList"></ul>
+            <div class="upload-meta" id="uploadMeta" style="display:none">
+                <span id="uploadCount"></span><span id="uploadSize"></span>
+            </div>
+            <div class="or-rule"><span>and / or</span></div>
+
+            <label class="fld">Your notes</label>
+            <textarea id="notesInput" placeholder="Paste lecture notes, a textbook section, definitions — or just upload files above and let Gemini read them…"></textarea>
+            <div style="margin-top:16px"><button class="btn" id="generateBtn">Generate deck →</button></div>
+            <div class="status-msg" id="aiStatus"></div>
+        </div>
+
+        <div class="card">
+            <h3>Your decks <span class="chip" id="cardTotal">0 cards</span></h3>
+            <div class="desc">Mastery updates as you review. Open <b>Cards</b> to fix or delete single cards, or remove a whole deck.</div>
+            <ul class="list" id="deckList"></ul>
+        </div>
+    </div>
+
+    <!-- ============ COMMUNITY ============ -->
+    <div class="section">
+        <span class="lbl">02 — Community</span>
+        <div class="section-title">Compete, share, belong.</div>
+        <div class="section-sub">One free account connects this extension to the global leaderboard, your shareable profile, published decks, and study clubs.</div>
+
+        <!-- signed-out -->
+        <div class="card" id="authCard">
+            <div class="srv" id="serverStatus">Checking the Study Gate server…</div>
+            <div class="seg" id="authSeg" style="margin-bottom:6px">
+                <button data-auth="login" class="active">Sign in</button>
+                <button data-auth="signup">Create account</button>
+            </div>
+            <div class="row">
+                <div>
+                    <label class="fld">Username</label>
+                    <input type="text" id="authUsername" placeholder="e.g. orgo_grinder" autocomplete="username">
+                </div>
+                <div id="authNameWrap" style="display:none">
+                    <label class="fld">Display name</label>
+                    <input type="text" id="authDisplayName" placeholder="e.g. Alex Chen">
+                </div>
+            </div>
+            <label class="fld">Password</label>
+            <input type="password" id="authPassword" placeholder="At least 8 characters" autocomplete="current-password">
+            <div style="margin-top:16px"><button class="btn" id="authSubmit">Sign in →</button></div>
+            <div class="status-msg" id="authStatus"></div>
+            <details style="margin-top:16px">
+                <summary style="cursor:pointer; color:var(--muted); font-size:12px; font-family:var(--mono); letter-spacing:0.05em">Advanced — server URL</summary>
+                <label class="fld" style="margin-top:12px">Study Gate server</label>
+                <input type="text" id="serverUrl" placeholder="https://www.studygate.site">
+                <div class="desc" style="margin-top:8px">Point this at wherever the Study Gate website runs. Defaults to your local dev server.</div>
+            </details>
+        </div>
+
+        <!-- signed-in -->
+        <div class="card" id="accountCard" style="display:none">
+            <div style="display:flex; align-items:center; gap:16px; flex-wrap:wrap">
+                <div id="acctAvatar" style="width:52px;height:52px;border-radius:50%;background:var(--accent);color:var(--ink);display:flex;align-items:center;justify-content:center;font-family:var(--display);font-size:24px;font-weight:600;flex:0 0 auto"></div>
+                <div style="flex:1; min-width:0">
+                    <div style="font-family:var(--display); font-size:22px; font-weight:600" id="acctName">—</div>
+                    <div class="deck-meta" id="acctHandle">@—</div>
+                </div>
+                <span class="chip" id="acctRank">rank —</span>
+            </div>
+            <div class="metrics" style="margin-top:20px; grid-template-columns:repeat(3,1fr)">
+                <div class="metric"><div class="v" id="acctQuestions">0</div><div class="l">Answered</div></div>
+                <div class="metric"><div class="v" id="acctWeekly">0</div><div class="l">This week</div></div>
+                <div class="metric"><div class="v" id="acctClub">—</div><div class="l">Club</div></div>
+            </div>
+            <div class="actions" style="margin-top:18px">
+                <a class="btn btn-ghost" id="acctProfile" target="_blank">View public profile ↗</a>
+                <a class="btn btn-ghost" id="acctLeaderboard" target="_blank">Leaderboard ↗</a>
+                <a class="btn btn-ghost" id="acctClubs" target="_blank">Clubs ↗</a>
+                <button class="btn btn-ghost" id="acctSync">Sync now</button>
+                <button class="btn btn-danger" id="acctLogout">Sign out</button>
+            </div>
+            <div class="status-msg" id="acctStatus"></div>
+        </div>
+
+        <!-- import shared deck -->
+        <div class="card">
+            <h3>Import a shared deck</h3>
+            <div class="desc">Got a six-letter code from a friend or the <b>deck library</b>? Drop it in — the cards join your rotation, scheduled from day one.</div>
+            <div class="row" style="margin-top:4px">
+                <input type="text" id="importCode" placeholder="e.g. K7QX2M" style="text-transform:uppercase; font-family:var(--mono); letter-spacing:0.15em">
+                <button class="btn" id="importDeckBtn" style="flex:0 0 auto">Import deck</button>
+            </div>
+            <div class="status-msg" id="importDeckStatus"></div>
+        </div>
+    </div>
+
+    <!-- ============ BLOCKED SITES ============ -->
+    <div class="section">
+        <span class="lbl">03 — Guard your focus</span>
+        <div class="section-title">Pick your time-sinks.</div>
+        <div class="section-sub">These sites trigger a review session before they'll open.</div>
+
+        <div class="card">
+            <h3>Blocked sites</h3>
+            <div class="row" style="margin-top:4px">
+                <input type="text" id="siteInput" placeholder="youtube.com">
+                <button class="btn" id="saveSiteBtn" style="flex:0 0 auto">Block site</button>
+            </div>
+            <div class="desc" style="margin-top:10px">Chrome will ask you to allow Study Gate on each site you block. That's the only place the gate runs — it never sees the rest of your browsing.</div>
+            <div class="access" id="siteAccess">
+                <span id="siteAccessText"></span>
+                <button class="btn" id="siteAccessBtn" style="flex:0 0 auto">Allow access</button>
+            </div>
+            <ul class="list" id="siteList" style="margin-top:8px"></ul>
+        </div>
+    </div>
+
+    <!-- ============ SETTINGS ============ -->
+    <div class="section">
+        <span class="lbl">04 — Settings</span>
+        <div class="section-title">Tune the friction.</div>
+        <div class="section-sub">Set the difficulty and rhythm of the gate.</div>
+
+        <div class="card">
+            <h3>Review mode</h3>
+            <div class="desc">
+                <b>Mixed</b> warms up with multiple choice, then demands free recall once a card is familiar.
+                <b>Recall</b> always makes you type the answer (AI-graded). <b>Choice</b> stays multiple-choice.
+                If your free Gemini quota runs out, the gate automatically falls back to multiple choice
+                until it resets — you're never locked out.
+            </div>
+            <div class="seg" id="modeSeg">
+                <button data-mode="mixed">Mixed</button>
+                <button data-mode="recall">Recall only</button>
+                <button data-mode="mcq">Choice only</button>
+            </div>
+
+            <div class="row" style="margin-top:10px">
+                <div>
+                    <label class="fld">Cards per session</label>
+                    <input type="number" id="questionsPerGate" value="3" min="1" max="10">
+                </div>
+                <div>
+                    <label class="fld">Unlock duration (minutes)</label>
+                    <input type="number" id="cooldownInput" value="15" min="1" max="180">
+                </div>
+            </div>
+
+            <details style="margin-top:16px">
+                <summary class="fld" style="cursor:pointer">Advanced · Gemini model</summary>
+                <div class="desc" style="margin-top:8px">
+                    Leave blank to use Google's latest Flash model automatically. If a model is ever retired,
+                    Study Gate falls back to the next one on its own. Enter a specific model name
+                    (from <a class="keylink" href="https://ai.google.dev/gemini-api/docs/models" target="_blank" rel="noreferrer">Google's model list ↗</a>)
+                    to try it first.
+                </div>
+                <input type="text" id="modelInput" spellcheck="false" autocomplete="off">
+            </details>
+        </div>
+
+        <div class="card">
+            <h3>Backup &amp; data</h3>
+            <div class="desc">Export your decks and schedule, or start fresh.</div>
+            <div class="actions">
+                <button class="btn btn-ghost" id="exportBtn">Export backup</button>
+                <button class="btn btn-ghost" id="importBtn">Import backup</button>
+                <button class="btn btn-danger" id="resetStatsBtn">Reset statistics</button>
+                <input type="file" id="importFile" accept="application/json" style="display:none">
+            </div>
+        </div>
+    </div>
+
+    <footer>
+        <span class="lbl">The procrastination tax, paid in the subject you actually need to learn.</span>
+    </footer>
+</div>
+
+<script src="sr.js"></script>
+<script src="api.js"></script>
+<script src="options.js"></script>
+</body>
+</html>

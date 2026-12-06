@@ -1,0 +1,47 @@
+@import "tailwindcss";
+
+/* ---- design tokens (Tailwind v4 CSS-first theme) ---- */
+@theme {
+  --color-ink: #0b0b0c;        /* page background */
+  --color-surface: #111113;
+  --color-raise: #16161a;
+  --color-fg: #ededec;
+  --color-muted: #8c8c92;
+  --color-faint: #5a5a60;
+  --color-line: #232327;
+  --color-accent: #ff5a36;     /* vermilion, used sparingly */
+  --color-accent-2: #ff9a7a;
+  --color-bad: #e5544b;         /* destructive actions only */
+
+  --font-display: var(--font-fraunces);
+  --font-sans: var(--font-hanken);
+  --font-mono: var(--font-jbmono);
+}
+
+@layer base {
+  html { scroll-behavior: smooth; }
+  body {
+    background-color: var(--color-ink);
+    color: var(--color-fg);
+    font-family: var(--font-sans);
+    -webkit-font-smoothing: antialiased;
+    text-rendering: optimizeLegibility;
+  }
+  ::selection { background: var(--color-accent); color: #0b0b0c; }
+  /* tighter, more deliberate display type */
+  .font-display { font-optical-sizing: auto; letter-spacing: -0.015em; }
+}
+
+/* ---- scroll reveal (driven by components/Reveal.tsx) ---- */
+.reveal {
+  opacity: 0;
+  transform: translateY(20px);
+  transition: opacity 0.8s cubic-bezier(0.2, 0.7, 0.2, 1),
+              transform 0.8s cubic-bezier(0.2, 0.7, 0.2, 1);
+}
+.reveal.in { opacity: 1; transform: none; }
+
+@media (prefers-reduced-motion: reduce) {
+  .reveal { opacity: 1; transform: none; transition: none; }
+  html { scroll-behavior: auto; }
+}

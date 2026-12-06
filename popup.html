@@ -1,0 +1,120 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<link rel="stylesheet" href="theme.css">
+<style>
+    body { width: 320px; padding: 18px 18px 20px; }
+
+    /* ---- header ---- */
+    .top { display: flex; align-items: baseline; gap: 8px; }
+    .top .wordmark { font-size: 18px; }
+    .top .ver { margin-left: auto; }
+
+    .rule { height: 1px; background: var(--line); margin: 16px 0; }
+
+    /* ---- hero: cards due ---- */
+    .hero { padding: 4px 0 2px; }
+    .hero-num {
+        font-family: var(--display); font-optical-sizing: auto; letter-spacing: -0.02em;
+        font-size: 64px; font-weight: 600; line-height: 0.9; color: var(--fg);
+        font-variant-numeric: tabular-nums;
+    }
+    .hero-num.has-due { color: var(--accent); }
+    .hero-label { margin-top: 10px; }
+    .status { margin-top: 12px; font-size: 13px; font-weight: 500; display: flex; align-items: center; gap: 7px; }
+    .status::before { content: ""; width: 7px; height: 7px; border-radius: 50%; background: var(--faint); }
+    .status.locked { color: var(--accent); } .status.locked::before { background: var(--accent); }
+    .status.unlocked { color: var(--fg); } .status.unlocked::before { background: var(--fg); }
+    .status.none { color: var(--muted); }
+
+    /* ---- stats (hairline grid) ---- */
+    .stats {
+        display: grid; grid-template-columns: repeat(3, 1fr); gap: 1px;
+        background: var(--line); border: 1px solid var(--line); border-radius: 12px; overflow: hidden;
+    }
+    .stat { background: var(--surface); padding: 14px 8px; text-align: center; }
+    .stat-v { font-family: var(--display); font-size: 24px; font-weight: 600; color: var(--fg);
+        font-variant-numeric: tabular-nums; letter-spacing: -0.01em; }
+    .stat-l { margin-top: 5px; }
+
+    /* ---- sparkline ---- */
+    .spark-head { display: flex; align-items: baseline; justify-content: space-between; margin-bottom: 8px; }
+    .spark { display: flex; align-items: flex-end; gap: 4px; height: 38px; }
+    .spark-bar { flex: 1; border-radius: 2px 2px 0 0; min-height: 2px; background: var(--accent); }
+
+    /* ---- cooldown ---- */
+    .cd-head { display: flex; align-items: baseline; justify-content: space-between; }
+    .cd-val { font-family: var(--display); font-size: 30px; font-weight: 600; color: var(--fg);
+        letter-spacing: -0.01em; font-variant-numeric: tabular-nums; }
+    .cd-val small { font-family: var(--sans); font-size: 14px; font-weight: 400; color: var(--muted); margin-left: 3px; }
+    #cooldownSlider { margin: 14px 0 9px; }
+    .cd-hint { font-size: 11px; color: var(--faint); line-height: 1.45; }
+
+    .btn { width: 100%; margin-top: 18px; }
+
+    /* ---- account line ---- */
+    .acct { display: flex; align-items: center; gap: 9px; margin-top: 4px; padding: 11px 12px;
+        border: 1px solid var(--line); border-radius: 10px; background: var(--surface); }
+    .acct .av { width: 26px; height: 26px; border-radius: 50%; background: var(--accent); color: var(--ink);
+        display: flex; align-items: center; justify-content: center; font-family: var(--display);
+        font-size: 13px; font-weight: 600; flex: 0 0 auto; }
+    .acct .who { flex: 1; min-width: 0; }
+    .acct .who .nm { font-size: 13px; font-weight: 500; color: var(--fg); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+    .acct .who .rk { font-family: var(--mono); font-size: 10px; color: var(--faint); letter-spacing: 0.05em; }
+    .acct.out { cursor: pointer; }
+    .acct.out .msg { font-size: 12.5px; color: var(--muted); }
+    .acct.out:hover { border-color: color-mix(in srgb, var(--accent) 45%, var(--line)); }
+</style>
+</head>
+<body>
+    <div class="top">
+        <span class="wordmark">
+            <img class="mark" src="icons/logo.svg" alt="" width="100" height="84">
+            <span>Study Gate<span class="dot">.</span></span>
+        </span>
+        <span class="lbl ver">v4.0</span>
+    </div>
+
+    <div class="rule"></div>
+
+    <div class="hero">
+        <div class="hero-num" id="dueNum">0</div>
+        <div class="lbl hero-label">cards due to review</div>
+        <div class="status none" id="status">Checking…</div>
+    </div>
+
+    <div class="rule"></div>
+
+    <div class="stats">
+        <div class="stat"><div class="stat-v" id="streak">0</div><div class="lbl stat-l">Streak</div></div>
+        <div class="stat"><div class="stat-v" id="minutes">0</div><div class="lbl stat-l">Minutes</div></div>
+        <div class="stat"><div class="stat-v" id="mastered">0</div><div class="lbl stat-l">Mastered</div></div>
+    </div>
+
+    <div class="rule"></div>
+
+    <div class="spark-head">
+        <span class="lbl">Focus — last 7 days</span>
+    </div>
+    <div class="spark" id="spark" title="Study minutes, last 7 days"></div>
+
+    <div class="rule"></div>
+
+    <div class="cd-head">
+        <span class="lbl">Unlock duration</span>
+        <span class="cd-val"><span id="minDisplay">15</span><small>min</small></span>
+    </div>
+    <input type="range" id="cooldownSlider" min="1" max="180" value="15">
+    <div class="cd-hint">How long a site stays open after you pass a session.</div>
+
+    <div class="rule"></div>
+
+    <div class="acct out" id="acctLine"><span class="msg">Checking account…</span></div>
+
+    <button class="btn" id="openOptions">Manage decks &amp; analytics →</button>
+
+    <script src="sr.js"></script>
+    <script src="popup.js"></script>
+</body>
+</html>

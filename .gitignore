@@ -1,0 +1,34 @@
+# Local tools and editor state
+.agents/
+.claude/
+.codex/
+.vercel/
+
+# Dependencies and generated builds
+node_modules/
+.next/
+website/node_modules/
+website/.next/
+*.tsbuildinfo
+next-env.d.ts
+
+# Local account data and secrets
+website/data/
+.env
+.env.*
+!.env.example
+website/.env
+website/.env.*
+!website/.env.example
+
+# Keep one package manager lockfile
+pnpm-lock.yaml
+pnpm-workspace.yaml
+
+# Packaged extension builds (regenerate with package-extension.ps1;
+# attach to a GitHub Release rather than committing)
+*.zip
+
+# OS files
+.DS_Store
+Thumbs.db
